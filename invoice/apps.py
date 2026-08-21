@@ -114,6 +114,11 @@ class InvoiceConfig(AppConfig, ConfigUtilMixin):
 
     def _sync_bill_trigger(self):
         try:
+            from django.db import connection
+            if 'tblBill' not in connection.introspection.table_names():
+                InvoiceConfig.bill_trigger_synced = False
+                logger.warning('Bill trigger deferred because tblBill is not present in the current database schema')
+                return
             from invoice.models import Bill
             from invoice.trigger_sync import sync_trigger
             sync_trigger(
@@ -145,6 +150,11 @@ class InvoiceConfig(AppConfig, ConfigUtilMixin):
         try:
             cfg = json.loads(instance.config) if isinstance(instance.config, str) else instance.config
             pattern = cfg.get('bill_code_pattern') or DEFAULT_CONFIG['bill_code_pattern']
+            from django.db import connection
+            if 'tblBill' not in connection.introspection.table_names():
+                InvoiceConfig.bill_trigger_synced = False
+                logger.warning('Bill trigger update deferred because tblBill is not present in the current database schema')
+                return
             from invoice.models import Bill
             from invoice.trigger_sync import sync_trigger, validate_pattern
             validate_pattern(pattern)
